@@ -1,0 +1,80 @@
+{% extends "layout.html" %}
+{% block content %}
+  <div class="container mt-4">
+    <!-- Section utilisateur avec photo de profil et prénom avec menu déroulant -->
+    <div class="d-flex justify-content-end align-items-center mb-4">
+      <div class="user-profile dropdown d-flex align-items-center">
+        <span class="mr-2">Bonjour, {{ employee.username }}</span>
+        <img src="{{ url_for('static', filename=employee.profile_picture) }}" alt="Profile Picture" class="rounded-circle dropdown-toggle" style="width: 50px; height: 50px; object-fit: cover;" id="dropdownMenuButton" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+        
+        <div class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownMenuButton">
+          <a class="dropdown-item" href="{{ url_for('profile') }}">Mon profil</a>
+          <a class="dropdown-item" href="{{ url_for('logout') }}">Se déconnecter</a>
+        </div>
+      </div>
+    </div>
+
+    <h1>Ajouter un nouveau produit</h1>
+
+    <!-- Formulaire modifié pour accepter un fichier d'image -->
+    <form id="addProductForm" enctype="multipart/form-data">
+      <div class="form-group">
+        <label for="name">Nom du produit</label>
+        <input type="text" class="form-control" id="name" name="name" required>
+      </div>
+
+      <div class="form-group">
+        <label for="description">Description</label>
+        <textarea class="form-control" id="description" name="description"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="price">Prix</label>
+        <input type="number" class="form-control" id="price" name="price" step="0.01" required>
+      </div>
+
+      <div class="form-group">
+        <label for="stock">Stock</label>
+        <input type="number" class="form-control" id="stock" name="stock" required>
+      </div>
+
+      <div class="form-group">
+        <label for="category">Catégorie</label>
+        <input type="text" class="form-control" id="category" name="category">
+      </div>
+
+      <!-- Champ de téléchargement d'image -->
+      <div class="form-group">
+        <label for="image">Télécharger l'image du produit</label>
+        <input type="file" class="form-control" id="image" name="image" accept="image/*">
+      </div>
+
+      <button type="button" class="btn btn-success" onclick="addProduct()">Ajouter le produit</button>
+    </form>
+  </div>
+
+  <script>
+    function addProduct() {
+      const formData = new FormData(document.getElementById('addProductForm'));
+
+      // Envoi du formulaire avec l'image
+      fetch('/api/employee/products', {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': '{{ csrf_token() }}'  // Ajout du token CSRF
+        },
+        body: formData  // Envoi des données, y compris l'image
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.message) {
+          alert('Produit ajouté avec succès');
+          window.location.href = "/employee/products";  // Redirection après succès
+        } else {
+          alert(`Erreur: ${data.error}`);
+        }
+      })
+      .catch(error => console.error('Erreur:', error));
+    }
+  </script>
+{% endblock %}

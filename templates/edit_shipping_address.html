@@ -1,0 +1,142 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container mt-4">
+    <h1>Modifier l'adresse de livraison pour la commande #{{ order.id }}</h1>
+
+    <!-- Carte OpenStreetMap pour sélectionner une nouvelle adresse -->
+    <h4>Sélectionnez un nouveau point de retrait ou une adresse de livraison</h4>
+    <div id="map" style="height: 400px; width: 100%;"></div>
+
+    <form id="update-address-form" method="POST">
+        {{ form.hidden_tag() }}  <!-- Protection CSRF -->
+
+        <!-- Champ pour stocker la nouvelle adresse sélectionnée -->
+        <input type="hidden" id="shipping_address" name="shipping_address">
+        <p id="selected-location"></p>
+
+        <div class="mt-4">
+            <button type="submit" class="btn btn-primary">Mettre à jour l'adresse de livraison</button>
+        </div>
+    </form>
+</div>
+
+<!-- Intégrer Leaflet pour afficher une carte OpenStreetMap -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+// Initialisation de la carte OpenStreetMap avec Leaflet.js
+document.addEventListener('DOMContentLoaded', function() {
+    var map = L.map('map').setView([46.603354, 1.888334], 6);  // Centré sur la France
+
+    // Charger les tuiles OpenStreetMap
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+
+    // Points de retrait/magasins existants
+    var locations = [
+    { lat: 48.8566, lng: 2.3522, name: 'Paris - Magasin 1', address: '12 Rue de Rivoli, 75001 Paris' },
+    { lat: 48.8686, lng: 2.3339, name: 'Paris - Magasin 2', address: '6 Rue du Faubourg Saint-Honoré, 75008 Paris' },
+    { lat: 45.7640, lng: 4.8357, name: 'Lyon - Magasin 3', address: '5 Place Bellecour, 69002 Lyon' },
+    { lat: 45.7580, lng: 4.8350, name: 'Lyon - Magasin 4', address: '7 Rue de la République, 69001 Lyon' },
+    { lat: 43.6047, lng: 1.4442, name: 'Toulouse - Magasin 5', address: '10 Rue du Taur, 31000 Toulouse' },
+    { lat: 43.6156, lng: 1.4500, name: 'Toulouse - Magasin 6', address: 'Place du Capitole, 31000 Toulouse' },
+    { lat: 50.6292, lng: 3.0573, name: 'Lille - Magasin 7', address: '4 Rue Faidherbe, 59000 Lille' },
+    { lat: 50.6372, lng: 3.0632, name: 'Lille - Magasin 8', address: '25 Rue de Béthune, 59000 Lille' },
+    { lat: 43.2965, lng: 5.3698, name: 'Marseille - Magasin 9', address: '23 La Canebière, 13001 Marseille' },
+    { lat: 43.2921, lng: 5.3771, name: 'Marseille - Magasin 10', address: '1 Quai des Belges, 13001 Marseille' },
+    { lat: 44.8378, lng: -0.5792, name: 'Bordeaux - Magasin 11', address: '15 Rue Sainte-Catherine, 33000 Bordeaux' },
+    { lat: 44.8382, lng: -0.5799, name: 'Bordeaux - Magasin 12', address: 'Cours de l\'Intendance, 33000 Bordeaux' },
+    { lat: 47.2184, lng: -1.5536, name: 'Nantes - Magasin 13', address: '3 Place Royale, 44000 Nantes' },
+    { lat: 47.2172, lng: -1.5583, name: 'Nantes - Magasin 14', address: '2 Rue Crébillon, 44000 Nantes' },
+    { lat: 49.2583, lng: 4.0317, name: 'Reims - Magasin 15', address: '1 Place Drouet d’Erlon, 51100 Reims' },
+    { lat: 49.2540, lng: 4.0346, name: 'Reims - Magasin 16', address: '10 Rue de Vesle, 51100 Reims' },
+    { lat: 48.5734, lng: 7.7521, name: 'Strasbourg - Magasin 17', address: '22 Place Kléber, 67000 Strasbourg' },
+    { lat: 48.5814, lng: 7.7518, name: 'Strasbourg - Magasin 18', address: '3 Rue des Grandes Arcades, 67000 Strasbourg' },
+    { lat: 48.866667, lng: 2.333333, name: 'Paris - Magasin 19', address: '8 Boulevard Haussmann, 75009 Paris' },
+    { lat: 48.8670, lng: 2.3346, name: 'Paris - Magasin 20', address: '14 Rue de la Paix, 75009 Paris' },
+
+    // Ajout de points relais supplémentaires
+    { lat: 48.8715, lng: 2.3470, name: 'Paris - Point Relais 1', address: '20 Rue du Faubourg Saint-Martin, 75010 Paris' },
+    { lat: 45.7647, lng: 4.8520, name: 'Lyon - Point Relais 2', address: '50 Rue de la République, 69002 Lyon' },
+    { lat: 43.6108, lng: 1.4494, name: 'Toulouse - Point Relais 3', address: 'Rue Alsace-Lorraine, 31000 Toulouse' },
+    { lat: 50.6349, lng: 3.0694, name: 'Lille - Point Relais 4', address: 'Rue du Molinel, 59000 Lille' },
+    { lat: 43.2907, lng: 5.3785, name: 'Marseille - Point Relais 5', address: 'Rue de Rome, 13006 Marseille' },
+    { lat: 44.8365, lng: -0.5791, name: 'Bordeaux - Point Relais 6', address: 'Cours Victor Hugo, 33000 Bordeaux' },
+    { lat: 47.2185, lng: -1.5537, name: 'Nantes - Point Relais 7', address: 'Boulevard des Anglais, 44000 Nantes' },
+    { lat: 49.2611, lng: 4.0311, name: 'Reims - Point Relais 8', address: 'Rue de Vesle, 51100 Reims' },
+    { lat: 48.5756, lng: 7.7479, name: 'Strasbourg - Point Relais 9', address: 'Avenue de la Liberté, 67000 Strasbourg' },
+    { lat: 48.8583, lng: 2.2945, name: 'Paris - Point Relais 10', address: 'Rue de Monttessuy, 75007 Paris' }
+];
+
+
+    // Fonction pour ajouter des marqueurs à la carte
+    function addMarkers(locations) {
+        locations.forEach(function(location) {
+            var marker = L.marker([location.lat, location.lng]).addTo(map)
+                .bindPopup("<b>" + location.name + "</b><br>" + location.address)
+                .on('click', function() {
+                    document.getElementById('shipping_address').value = location.name + ', ' + location.address;
+                    document.getElementById('selected-location').textContent = "Lieu sélectionné : " + location.name + ", " + location.address;
+                });
+        });
+    }
+
+    // Ajouter les points de retrait initiaux
+    addMarkers(locations);
+
+    // Barre de recherche : Géolocalisation via Nominatim OpenStreetMap
+    document.getElementById('address-input').addEventListener('input', function() {
+        var address = this.value;
+
+        if (address.length > 3) {  // Rechercher seulement après avoir tapé plus de 3 caractères
+            fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${address}&countrycodes=FR&limit=1`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.length > 0) {
+                        var lat = data[0].lat;
+                        var lon = data[0].lon;
+
+                        // Centrer la carte sur l'adresse trouvée
+                        map.setView([lat, lon], 12);
+
+                        // Filtrer les magasins dans un rayon de 50 km autour de l'adresse trouvée
+                        var nearbyLocations = locations.filter(location => {
+                            var distance = getDistanceFromLatLonInKm(lat, lon, location.lat, location.lng);
+                            return distance <= 50;  // Points de retrait à moins de 50 km
+                        });
+
+                        // Effacer les anciens marqueurs et ajouter les nouveaux
+                        map.eachLayer(function (layer) {
+                            if (layer instanceof L.Marker) {
+                                map.removeLayer(layer);
+                            }
+                        });
+
+                        addMarkers(nearbyLocations);
+                    }
+                })
+                .catch(error => console.error('Erreur lors de la recherche d\'adresse:', error));
+        }
+    });
+
+    // Fonction pour calculer la distance entre deux points en kilomètres
+    function getDistanceFromLatLonInKm(lat1, lon1, lat2, lon2) {
+        var R = 6371; // Rayon de la terre en km
+        var dLat = deg2rad(lat2 - lat1);
+        var dLon = deg2rad(lon2 - lon1);
+        var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        var c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        var distance = R * c; // Distance en km
+        return distance;
+    }
+
+    function deg2rad(deg) {
+        return deg * (Math.PI / 180);
+    }
+});
+</script>
+{% endblock %}

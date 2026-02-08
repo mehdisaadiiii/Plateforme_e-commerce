@@ -1,0 +1,42 @@
+{% extends "layout.html" %}
+{% block content %}
+    <div class="login-container">
+        <h2 class="instagram-header-text">Créer un compte</h2>
+        <form method="POST" action="{{ url_for('register') }}" enctype="multipart/form-data"> <!-- enctype pour l'upload -->
+            {{ form.hidden_tag() }}
+            
+            <div class="form-group">
+                {{ form.firstname.label(class="form-label") }}
+                {{ form.firstname(class="form-control") }}
+            </div>
+            <div class="form-group">
+                {{ form.lastname.label(class="form-label") }}
+                {{ form.lastname(class="form-control") }}
+            </div>
+            <div class="form-group">
+                {{ form.username.label(class="form-label") }}
+                {{ form.username(class="form-control") }}
+            </div>
+            <div class="form-group">
+                {{ form.email.label(class="form-label") }}
+                {{ form.email(class="form-control") }}
+            </div>
+            <div class="form-group">
+                {{ form.password.label(class="form-label") }}
+                {{ form.password(class="form-control") }}
+            </div>
+            <div class="form-group">
+                {{ form.confirm_password.label(class="form-label") }}
+                {{ form.confirm_password(class="form-control") }}
+            </div>
+            <div class="form-group">
+                {{ form.profile_picture.label(class="form-label") }}
+                {{ form.profile_picture(class="form-control-file") }}
+            </div>
+            <div class="form-group">
+                {{ form.submit(class="btn btn-primary btn-block") }}
+            </div>
+        </form>
+        <p class="text-muted">Déjà inscrit ? <a href="{{ url_for('login') }}">Se connecter</a></p>
+    </div>
+{% endblock %}

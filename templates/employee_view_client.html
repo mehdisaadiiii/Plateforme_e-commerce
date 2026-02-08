@@ -1,0 +1,153 @@
+{% extends "layout.html" %}
+
+{% block content %}
+  <div class="container mt-4">
+    <h1>Profil du Client</h1>
+    
+    <div class="row">
+      <!-- Colonne gauche pour les informations du client -->
+      <div class="col-md-8">
+        <div class="card">
+          <div class="card-body">
+            <h5 class="card-title">{{ client.first_name }} {{ client.last_name }}</h5>
+            <p class="card-text"><strong>Nom d'utilisateur :</strong> {{ client.username }}</p>
+            <p class="card-text"><strong>Email :</strong> {{ client.email }}</p>
+            <p class="card-text"><strong>Adresse :</strong> {{ client.address }}</p>
+            <p class="card-text"><strong>Date de création :</strong> {{ client.created_at.strftime('%Y-%m-%d') }}</p>
+            <p class="card-text"><strong>Dernière mise à jour :</strong> {{ client.updated_at.strftime('%Y-%m-%d') }}</p>
+            
+            <!-- Affichage du mot de passe avec astérisques par défaut -->
+            <p class="card-text">
+              <strong>Mot de passe :</strong>
+              <span id="password-field" onmouseover="showPassword()" onmouseout="hidePassword()">
+                <span id="masked-password">{{ masked_password }}</span> <!-- Affichage des astérisques -->
+                <span id="real-password" style="display: none;">{{ client.password }}</span> <!-- Mot de passe réel caché -->
+              </span>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Colonne droite pour la photo de profil du client -->
+      <div class="col-md-4 text-center">
+        <img src="{{ url_for('static', filename=client.profile_picture or 'default-profile.png') }}" alt="{{ client.username }}" class="rounded-circle img-fluid" style="width: 200px; height: 200px; object-fit: cover;">
+      </div>
+    </div>
+
+    <!-- Section des commandes du client -->
+    <div class="mt-5">
+      <h2>Commandes du Client</h2>
+
+      {% if orders %}
+      <table class="table table-striped">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Montant Total</th>
+            <th>Statut</th>
+            <th>Statut du Paiement</th>
+            <th>Date</th>
+            <th>Détails</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in orders %}
+          <tr>
+            <td>{{ order.id }}</td>
+            <td>{{ order.total_amount }}€</td>
+            <td>
+              {% if order.status == 'cancelled' %}
+                <span class="badge badge-danger">Annulée</span>
+              {% elif order.status == 'delivered' %}
+                <span class="badge badge-success">Livrée</span>
+              {% else %}
+                <span>{{ order.status }}</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if order.payment_status == 'payée' %}
+                <span class="badge badge-success">{{ order.payment_status }}</span>
+              {% else %}
+                <span>{{ order.payment_status }}</span>
+              {% endif %}
+            </td>
+            <td>{{ order.created_at.strftime('%Y-%m-%d') }}</td>
+            <td><a href="{{ url_for('employee_view_client', client_id=client.id, order_id=order.id) }}" class="btn btn-info">Voir Détails</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p>Ce client n'a pas encore passé de commande.</p>
+      {% endif %}
+    </div>
+
+    <!-- Section des détails de la commande si une commande est sélectionnée -->
+    {% if order %}
+    <div class="mt-5">
+      <h2>Détails de la commande #{{ order.id }}</h2>
+
+      <p>Statut : 
+        {% if order.status == 'cancelled' %}
+          <span class="badge badge-danger">Annulée</span>
+        {% elif order.status == 'delivered' %}
+          <span class="badge badge-success">Livrée</span>
+        {% else %}
+          <span>{{ order.status }}</span>
+        {% endif %}
+      </p>
+      <p>Statut du paiement : 
+          {% if order.payment_status == 'payée' %}
+              <span class="badge badge-success">{{ order.payment_status }}</span>
+          {% else %}
+              <span>{{ order.payment_status }}</span>
+          {% endif %}
+      </p>
+
+      <table class="table table-striped">
+          <thead>
+              <tr>
+                  <th>Image</th> <!-- Colonne image -->
+                  <th>Produit</th>
+                  <th>Quantité</th>
+                  <th>Prix Unitaire</th>
+                  <th>Total</th>
+              </tr>
+          </thead>
+          <tbody>
+              {% for item in order.items %}
+              <tr>
+                  <td>
+                      <img src="{{ url_for('static', filename=item.product.image_url or 'default-image.png') }}" alt="{{ item.product.name }}" style="width: 50px; height: 50px;">
+                  </td> <!-- Image du produit -->
+                  <td>{{ item.product.name }}</td>
+                  <td>{{ item.quantity }}</td>
+                  <td>{{ item.price }}€</td>
+                  <td>{{ item.price * item.quantity }}€</td>
+              </tr>
+              {% endfor %}
+          </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    <!-- Bouton Retour aux clients -->
+    <div class="mt-4 text-right">
+      <a href="{{ url_for('employee_clients_page') }}" class="btn btn-secondary">Retour à la liste des clients</a>
+    </div>
+  </div>
+
+  <script>
+    // Fonction pour montrer le mot de passe
+    function showPassword() {
+      document.getElementById('masked-password').style.display = 'none';
+      document.getElementById('real-password').style.display = 'inline';
+    }
+
+    // Fonction pour masquer le mot de passe
+    function hidePassword() {
+      document.getElementById('masked-password').style.display = 'inline';
+      document.getElementById('real-password').style.display = 'none';
+    }
+  </script>
+{% endblock %}

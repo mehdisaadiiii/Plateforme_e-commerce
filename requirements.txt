@@ -1,0 +1,23 @@
+# Application web Flask
+flask>=2.3.0
+flask-sqlalchemy>=3.0.0
+flask-wtf>=1.1.0
+flask-migrate>=4.0.0
+werkzeug>=2.3.0
+
+# Base de données
+pymysql>=1.1.0
+sqlalchemy>=2.0.0
+
+# Formulaires et validation
+wtforms>=3.0.0
+email-validator>=2.0.0
+
+# HTTP et paiement
+requests>=2.31.0
+stripe>=7.0.0
+
+# API FastAPI (main.py)
+fastapi>=0.100.0
+uvicorn>=0.22.0
+pydantic>=2.0.0

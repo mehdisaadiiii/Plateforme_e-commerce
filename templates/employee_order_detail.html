@@ -1,0 +1,62 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>Détails de la commande #{{ order.id }}</h1>
+
+    <form method="POST">
+        <!-- Informations sur la commande -->
+        <div class="form-group">
+            <label for="status">Statut de la commande</label>
+            <select class="form-control" id="status" name="status">
+                <option value="pending" {% if order.status == 'pending' %}selected{% endif %}>En attente</option>
+                <option value="processing" {% if order.status == 'processing' %}selected{% endif %}>En traitement</option>
+                <option value="shipped" {% if order.status == 'shipped' %}selected{% endif %}>Expédiée</option>
+                <option value="delivered" {% if order.status == 'delivered' %}selected{% endif %}>Livrée</option>
+                <option value="cancelled" {% if order.status == 'cancelled' %}selected{% endif %}>Annulée</option>
+            </select>
+        </div>
+
+        <!-- Informations sur la livraison -->
+        <div class="form-group">
+            <label for="shipment_status">Statut de l'expédition</label>
+            <select class="form-control" id="shipment_status" name="shipment_status">
+                <option value="preparing" {% if shipment.shipment_status == 'preparing' %}selected{% endif %}>En préparation</option>
+                <option value="shipped" {% if shipment.shipment_status == 'shipped' %}selected{% endif %}>Expédiée</option>
+                <option value="in_transit" {% if shipment.shipment_status == 'in_transit' %}selected{% endif %}>En transit</option>
+                <option value="delivered" {% if shipment.shipment_status == 'delivered' %}selected{% endif %}>Livrée</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="delivery_date">Date de livraison</label>
+            <input type="date" class="form-control" id="delivery_date" name="delivery_date" value="{{ shipment.delivery_date.strftime('%Y-%m-%d') if shipment.delivery_date else '' }}">
+        </div>
+
+        <button type="submit" class="btn btn-primary">Enregistrer les modifications</button>
+    </form>
+
+    <!-- Liste des articles de la commande -->
+    <h2 class="mt-4">Articles commandés</h2>
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Produit</th>
+                <th>Quantité</th>
+                <th>Prix Unitaire</th>
+                <th>Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in order.items %}
+            <tr>
+                <td>{{ item.product.name }}</td>
+                <td>{{ item.quantity }}</td>
+                <td>{{ item.price }}€</td>
+                <td>{{ item.price * item.quantity }}€</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

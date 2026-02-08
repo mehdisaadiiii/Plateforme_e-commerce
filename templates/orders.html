@@ -1,0 +1,122 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container mt-4">
+    <h1>Mes Commandes</h1>
+
+    {% if active_orders %}
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Montant Total</th>
+                <th>Statut</th>
+                <th>Statut du Paiement</th>
+                <th>Date</th>
+                <th>Détails</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for order in active_orders %}
+            <tr>
+                <td>{{ order.id }}</td>
+                <td>{{ order.total_amount }}€</td>
+                <td>
+                    {% if order.status == 'delivered' %}
+                        <span class="badge badge-success">Validée</span>
+                    {% elif order.status == 'shipped' %}
+                        <span class="badge badge-info">Commande Envoyée</span>
+                    {% else %}
+                        <span>{{ order.status }}</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if order.payment_status == 'payée' %}
+                        <span class="badge badge-success">{{ order.payment_status }}</span>
+                    {% else %}
+                        <span>{{ order.payment_status }}</span>
+                    {% endif %}
+                </td>
+                <td>{{ order.created_at }}</td>
+                <td><a href="{{ url_for('order_detail', order_id=order.id) }}" class="btn btn-info">Voir Détails</a></td>
+                <td>
+                    {% if order.status == 'shipped' %}
+                        <button class="btn btn-secondary" disabled>Commande Envoyée</button>
+                    {% elif order.status == 'delivered' %}
+                        <button class="btn btn-secondary" disabled>Commande Livrée</button>
+                    {% else %}
+                        <button class="btn btn-danger cancel-order" data-order-id="{{ order.id }}">Annuler la commande</button>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>Vous n'avez pas encore passé de commande.</p>
+    {% endif %}
+
+    <!-- Commandes annulées -->
+    <h2 class="mt-5">Commandes annulées</h2>
+    {% if cancelled_orders %}
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Montant Total</th>
+                <th>Statut</th>
+                <th>Date</th>
+                <th>Détails</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for order in cancelled_orders %}
+            <tr>
+                <td>{{ order.id }}</td>
+                <td>{{ order.total_amount }}€</td>
+                <td><span class="badge badge-danger">Annulée</span></td>
+                <td>{{ order.created_at }}</td>
+                <td><a href="{{ url_for('order_detail', order_id=order.id) }}" class="btn btn-info">Voir Détails</a></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>Vous n'avez pas de commandes annulées.</p>
+    {% endif %}
+
+    <!-- Bouton pour revenir à la page produits -->
+    <div class="mt-4">
+        <a href="{{ url_for('products') }}" class="btn btn-primary">Retour aux Produits</a>
+    </div>
+</div>
+
+<script>
+    // JavaScript pour gérer l'annulation des commandes
+    document.querySelectorAll('.cancel-order').forEach(button => {
+        button.addEventListener('click', function() {
+            const orderId = this.getAttribute('data-order-id');
+            
+            if (confirm("Êtes-vous sûr de vouloir annuler cette commande ?")) {
+                fetch(`/api/orders/${orderId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token() }}'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Commande annulée avec succès.');
+                        location.reload();
+                    } else {
+                        alert(`Erreur: ${data.error}`);
+                    }
+                })
+                .catch(error => console.error('Erreur:', error));
+            }
+        });
+    });
+</script>
+{% endblock %}

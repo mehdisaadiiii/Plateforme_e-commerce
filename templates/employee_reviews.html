@@ -1,0 +1,84 @@
+{% extends "layout.html" %}
+
+{% block content %}
+  <div class="container mt-4">
+    <h1>Gestion des avis</h1>
+
+    <!-- Section des avis inappropriés -->
+    <h3>Avis à vérifier (suspectés d'être inappropriés)</h3>
+    <div id="inappropriate-reviews">
+        {% if inappropriate_reviews %}
+            <ul class="list-group">
+                {% for review in inappropriate_reviews %}
+                    <li class="list-group-item">
+                        <p><strong>{{ review.user }}</strong> sur le produit <strong>{{ review.product_name }}</strong></p>
+                        <p>Note : {{ review.rating }} étoiles</p>
+                        <p>Commentaire : {{ review.comment }}</p>
+                        <p>Posté le : {{ review.created_at }}</p>
+                        <button class="btn btn-danger btn-sm delete-review" data-review-id="{{ review.id }}">Supprimer</button>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>Aucun avis inapproprié détecté.</p>
+        {% endif %}
+    </div>
+
+    <hr>
+
+    <!-- Section de tous les avis -->
+    <h3>Tous les avis</h3>
+    <div id="all-reviews">
+        {% if all_reviews %}
+            <ul class="list-group">
+                {% for review in all_reviews %}
+                    <li class="list-group-item">
+                        <p><strong>{{ review.user }}</strong> sur le produit <strong>{{ review.product_name }}</strong></p>
+                        <p>Note : {{ review.rating }} étoiles</p>
+                        <p>Commentaire : {{ review.comment }}</p>
+                        <p>Posté le : {{ review.created_at }}</p>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>Aucun avis trouvé.</p>
+        {% endif %}
+    </div>
+
+    <hr>
+
+    <!-- Bouton retour au tableau de bord -->
+    <div class="mt-4">
+        <a href="{{ url_for('employee_dashboard') }}" class="btn btn-secondary">
+            Retour au tableau de bord
+        </a>
+    </div>
+
+  </div>
+
+<!-- Script pour gérer la suppression des avis -->
+<script>
+    document.querySelectorAll('.delete-review').forEach(button => {
+        button.addEventListener('click', function() {
+            const reviewId = this.getAttribute('data-review-id');
+
+            fetch(`/api/employee/reviews/${reviewId}`, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Avis supprimé avec succès.');
+                    location.reload();  // Recharger la page pour mettre à jour la liste
+                } else {
+                    alert('Erreur: ' + data.error);
+                }
+            })
+            .catch(error => console.error('Erreur:', error));
+        });
+    });
+</script>
+{% endblock %}

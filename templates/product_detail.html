@@ -1,0 +1,131 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container mt-4">
+    <h1>{{ product.name }}</h1>
+    <div class="row">
+        <div class="col-md-6">
+            <img src="{{ url_for('static', filename=product.image_url) }}" class="img-fluid" alt="{{ product.name }}">
+        </div>
+        <div class="col-md-6">
+            <h5>Description</h5>
+            <p>{{ product.description }}</p>
+            <h5>Prix</h5>
+            <p>{{ product.price }}€</p>
+            <h5>Catégorie</h5>
+            <p>{{ product.category }}</p>
+            <h5>Stock</h5>
+            <p>{{ product.stock }} articles disponibles</p>
+
+            <!-- Bouton pour ajouter au panier -->
+            <button id="add-to-cart" class="btn btn-success mt-3">Ajouter au panier</button>
+        </div>
+    </div>
+
+    <hr>
+
+    <!-- Section des avis -->
+    <h3>Avis des utilisateurs</h3>
+    {% if reviews %}
+        <div class="reviews-section">
+            {% for review in reviews %}
+            <div class="review">
+                <p><strong>{{ review.user.username }}</strong> - <small>{{ review.created_at }}</small></p>
+                <p>Note : {{ review.rating }} étoiles</p>
+                <p>{{ review.comment }}</p>
+            </div>
+            <hr>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p>Aucun avis pour ce produit.</p>
+    {% endif %}
+
+    <hr>
+
+    <!-- Formulaire pour laisser un avis -->
+    <h3>Laisser un avis</h3>
+    <form id="review-form">
+        <!-- Ajout du CSRF token -->
+        <input type="hidden" id="csrf_token" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-group">
+            <label for="rating">Note (étoiles)</label>
+            <select class="form-control" id="rating" name="rating" required>
+                <option value="5">5 étoiles</option>
+                <option value="4">4 étoiles</option>
+                <option value="3">3 étoiles</option>
+                <option value="2">2 étoiles</option>
+                <option value="1">1 étoile</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="comment">Commentaire</label>
+            <textarea class="form-control" id="comment" name="comment" rows="4" placeholder="Laissez un commentaire..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Envoyer l'avis</button>
+    </form>
+
+    <!-- Ajout de la classe mb-4 pour ajouter de l'espace sous le bouton -->
+    <a href="{{ url_for('products') }}" class="btn btn-secondary mt-4 mb-4">Retour aux produits</a>
+</div>
+
+<!-- SCRIPT: Ajout du script pour ajouter le produit au panier -->
+<script>
+    document.getElementById('add-to-cart').addEventListener('click', function() {
+        const productId = "{{ product.id }}";
+
+        // Appel de l'API pour ajouter le produit au panier
+        fetch('/api/cart', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token() }}'  // CSRF token pour la protection
+            },
+            body: JSON.stringify({ product_id: productId })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                alert(`Erreur: ${data.error}`);
+            } else {
+                alert(data.message);
+                window.location.href = "/cart";  // Rediriger vers la page panier
+            }
+        })
+        .catch(error => console.error('Erreur:', error));
+    });
+
+    // Gestion de l'envoi d'avis
+    document.getElementById('review-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const productId = "{{ product.id }}";
+        const rating = document.getElementById('rating').value;
+        const comment = document.getElementById('comment').value;
+        const csrfToken = document.getElementById('csrf_token').value;
+
+        // Envoi de l'avis avec le token CSRF
+        fetch(`/api/products/${productId}/reviews`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify({
+                rating: parseInt(rating),
+                comment: comment
+            }),
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                alert(`Erreur: ${data.error}`);
+            } else {
+                alert('Votre avis a été ajouté avec succès.');
+                location.reload();  // Recharger la page pour voir l'avis ajouté
+            }
+        })
+        .catch(error => console.error('Erreur:', error));
+    });
+</script>
+{% endblock %}

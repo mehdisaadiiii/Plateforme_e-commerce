@@ -1,0 +1,86 @@
+{% extends "layout.html" %}
+
+{% block content %}
+  <div class="container mt-4">
+    <!-- Profil employé en haut à droite -->
+    <div class="d-flex justify-content-end align-items-center mb-4">
+      <div class="user-profile dropdown d-flex align-items-center">
+        <span class="mr-2">Bonjour, {{ employee.username }}</span>
+        <img src="{{ url_for('static', filename=employee.profile_picture) }}" alt="Profile Picture" class="rounded-circle dropdown-toggle" style="width: 50px; height: 50px; object-fit: cover;" id="dropdownMenuButton" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+        
+        <div class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownMenuButton">
+          <a class="dropdown-item" href="{{ url_for('employee_profile') }}">Mon profil</a>
+          <a class="dropdown-item" href="{{ url_for('logout') }}">Se déconnecter</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alerte Stock en haut -->
+    <div class="row">
+      <div class="col-md-12">
+        <div class="alert alert-danger">
+          <h3>Alerte Stock</h3>
+          {% if low_stock_products %}
+            <ul>
+              {% for product in low_stock_products %}
+                <li>
+                  <strong>{{ product.name }}</strong> (Stock: {{ product.stock }}) 
+                  <a href="{{ url_for('employee_edit_product_page', product_id=product.id) }}" class="btn btn-sm btn-warning ml-2">Mettre à jour le stock</a>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p>Aucun produit n'a un stock inférieur à 10.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Blocs de gestion -->
+    <div class="row">
+      <!-- Gestion des commandes -->
+      <div class="col-md-4 mb-4">
+        <div class="card">
+          <div class="card-body text-center">
+            <h3>Gestion des Commandes</h3>
+            <p>Commandes à gérer : <span class="badge badge-danger">{{ non_delivered_orders_count }}</span></p>
+            <a href="{{ url_for('employee_orders') }}" class="btn btn-primary">Voir et gérer les commandes</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gestion des produits avec le nombre total de produits dans un cercle -->
+      <div class="col-md-4 mb-4">
+        <div class="card">
+          <div class="card-body text-center">
+            <h3>Gestion des Produits</h3>
+            <p>Nombre total de produits : <span class="badge badge-info" style="border-radius: 50%; padding: 10px 15px;">{{ total_products_count }}</span></p>
+            <a href="{{ url_for('employee_products_page') }}" class="btn btn-primary">Voir et gérer les produits</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gestion des clients avec le nombre total de clients dans un cercle -->
+      <div class="col-md-4 mb-4">
+        <div class="card">
+          <div class="card-body text-center">
+            <h3>Gestion des Clients</h3>
+            <p>Nombre total de clients : <span class="badge badge-success" style="border-radius: 50%; padding: 10px 15px;">{{ total_clients_count }}</span></p>
+            <a href="{{ url_for('employee_clients_page') }}" class="btn btn-secondary">Voir et gérer les clients</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gestion des avis avec le nombre d'avis inappropriés -->
+      <div class="col-md-4 mb-4">
+        <div class="card">
+          <div class="card-body text-center">
+            <h3>Gestion des Avis</h3>
+            <p>Avis inappropriés : <span class="badge badge-warning">{{ inappropriate_reviews_count }}</span></p>
+            <a href="{{ url_for('employee_reviews_page') }}" class="btn btn-warning">Voir et gérer les avis</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

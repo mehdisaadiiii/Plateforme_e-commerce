@@ -1,0 +1,26 @@
+{% extends "layout.html" %}
+
+{% block content %}
+  <div class="container mt-4">
+    <h1>Mon Profil</h1>
+    
+    <div class="row">
+      <div class="col-md-4 text-center">
+        <!-- Affichage de la photo de profil -->
+        <img src="{{ url_for('static', filename=employee.profile_picture or 'default-profile.png') }}" alt="Profile Picture" class="rounded-circle img-fluid" style="width: 200px; height: 200px; object-fit: cover;">
+      </div>
+      <div class="col-md-8">
+        <!-- Affichage des informations de l'employé -->
+        <p><strong>Nom d'utilisateur :</strong> {{ employee.username }}</p>
+        <p><strong>Prénom : Kylian</strong> {{ employee.first_name }}</p>
+        <p><strong>Nom de famille : Mbappé</strong> {{ employee.last_name }}</p>
+        <p><strong>Email :</strong> {{ employee.email }}</p>
+
+        <!-- Bouton pour retourner au tableau de bord -->
+        <div class="mt-4">
+          <a href="{{ url_for('employee_dashboard') }}" class="btn btn-secondary">Retour au tableau de bord</a>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

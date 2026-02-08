@@ -1,0 +1,89 @@
+{% extends "layout.html" %}
+{% block content %}
+  <div class="container mt-4">
+    <!-- Section utilisateur avec photo de profil et prénom avec menu déroulant -->
+    <div class="d-flex justify-content-end align-items-center mb-4">
+      <div class="user-profile dropdown d-flex align-items-center">
+        <span class="mr-2">Bonjour, {{ employee.username }}</span>
+        <img src="{{ url_for('static', filename=employee.profile_picture) }}" alt="Profile Picture" class="rounded-circle dropdown-toggle" style="width: 50px; height: 50px; object-fit: cover;" id="dropdownMenuButton" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+        
+        <div class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownMenuButton">
+          <a class="dropdown-item" href="{{ url_for('profile') }}">Mon profil</a>
+          <a class="dropdown-item" href="{{ url_for('logout') }}">Se déconnecter</a>
+        </div>
+      </div>
+    </div>
+
+    <h1>Modifier le produit : {{ product.name }}</h1>
+
+    <form id="editProductForm">
+      <div class="form-group">
+        <label for="name">Nom du produit</label>
+        <input type="text" class="form-control" id="name" name="name" value="{{ product.name }}" required>
+      </div>
+
+      <div class="form-group">
+        <label for="description">Description</label>
+        <textarea class="form-control" id="description" name="description">{{ product.description }}</textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="price">Prix</label>
+        <input type="number" class="form-control" id="price" name="price" step="0.01" value="{{ product.price }}" required>
+      </div>
+
+      <div class="form-group">
+        <label for="stock">Stock</label>
+        <input type="number" class="form-control" id="stock" name="stock" value="{{ product.stock }}" required>
+      </div>
+
+      <div class="form-group">
+        <label for="category">Catégorie</label>
+        <input type="text" class="form-control" id="category" name="category" value="{{ product.category }}">
+      </div>
+
+      <div class="form-group">
+        <label for="image_url">URL de l'image</label>
+        <input type="text" class="form-control" id="image_url" name="image_url" value="{{ product.image_url }}">
+      </div>
+
+      <button type="button" class="btn btn-warning" onclick="editProduct()">Modifier le produit</button>
+    </form>
+  </div>
+
+  <script>
+    function editProduct() {
+      const productId = "{{ product.id }}";  // ID du produit à modifier
+      const formData = new FormData(document.getElementById('editProductForm'));
+
+      const data = {
+        name: formData.get('name'),
+        description: formData.get('description'),
+        price: formData.get('price'),
+        stock: formData.get('stock'),
+        category: formData.get('category'),
+        image_url: formData.get('image_url')
+      };
+
+      // Requête PUT en JSON
+      fetch(`/api/employee/products/${productId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': '{{ csrf_token() }}'  // Ajouter le token CSRF dans les en-têtes
+        },
+        body: JSON.stringify(data)  // Envoyer les données en JSON
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.message) {
+          alert('Produit modifié avec succès');
+          window.location.href = "/employee/products";  // Rediriger après la modification
+        } else {
+          alert(`Erreur: ${data.error}`);
+        }
+      })
+      .catch(error => console.error('Erreur:', error));
+    }
+  </script>
+{% endblock %}

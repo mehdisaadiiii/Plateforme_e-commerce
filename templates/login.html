@@ -1,0 +1,23 @@
+{% extends "layout.html" %}
+{% block content %}
+    <div class="d-flex justify-content-center align-items-center" style="min-height: 50vh;"> <!-- 100vh pour couvrir toute la hauteur -->
+        <div class="login-container text-center" style="width: 100%; max-width: 400px;"> <!-- Ajout d'une limite de largeur -->
+            <h2 class="instagram-header-text" style="color: #00d1ff;">Connectez-vous</h2> <!-- Couleur du texte modifiée -->
+            <form method="POST" action="{{ url_for('login') }}">
+                {{ form.hidden_tag() }}
+                <div class="form-group">
+                    {{ form.email.label(class="form-label") }}
+                    {{ form.email(class="form-control") }}
+                </div>
+                <div class="form-group">
+                    {{ form.password.label(class="form-label") }}
+                    {{ form.password(class="form-control") }}
+                </div>
+                <div class="form-group">
+                    {{ form.submit(class="btn btn-outline-primary btn-block") }} <!-- Contour du bouton mis à jour -->
+                </div>
+            </form>
+            <p class="text-muted">Pas encore inscrit ? <a href="{{ url_for('register') }}" style="color: #00d1ff;">Créer un compte</a></p> <!-- Couleur du texte modifiée -->
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>Gestion des Produits</h1>
+
+    <!-- Ligne avec les deux boutons: Ajouter un produit et Retour au Dashboard -->
+    <div class="d-flex justify-content-between mb-4">
+        <div>
+            <h3>Liste des produits</h3>
+        </div>
+        <div>
+            <!-- Bouton pour ajouter un produit -->
+            <a href="{{ url_for('employee_add_product_page') }}" class="btn btn-success">Ajouter un produit</a>
+            
+            <!-- Bouton pour retourner au dashboard -->
+            <a href="{{ url_for('employee_dashboard') }}" class="btn btn-secondary ml-2">Retour au Tableau de bord</a>
+        </div>
+    </div>
+
+    {% if products %}
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nom</th>
+                <th>Prix</th>
+                <th>Stock</th>
+                <th>Catégorie</th>
+                <th>Image</th>
+                <th>Modifier</th>
+                <th>Action</th> <!-- Colonne pour la suppression -->
+            </tr>
+        </thead>
+        <tbody>
+            {% for product in products %}
+            <tr>
+                <td>{{ product.id }}</td>
+                <td>{{ product.name }}</td>
+                <td>{{ product.price }}€</td>
+                <td>{{ product.stock }}</td>
+                <td>{{ product.category }}</td>
+                <td>
+                    <img src="{{ url_for('static', filename=product.image_url or 'default-image.png') }}" alt="{{ product.name }}" style="width: 50px; height: 50px;">
+                </td>
+                <td>
+                    <a href="{{ url_for('employee_edit_product_page', product_id=product.id) }}" class="btn btn-warning">Modifier</a>
+                </td>
+                <td>
+                    <button class="btn btn-danger delete-product" data-product-id="{{ product.id }}">Supprimer</button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>Il n'y a aucun produit à afficher.</p>
+    {% endif %}
+</div>
+
+<script>
+    // Récupérer le CSRF token du cookie
+    function getCSRFToken() {
+        const name = 'csrf_token=';
+        const decodedCookie = decodeURIComponent(document.cookie);
+        const ca = decodedCookie.split(';');
+        for (let i = 0; i < ca.length; i++) {
+            let c = ca[i];
+            while (c.charAt(0) == ' ') {
+                c = c.substring(1);
+            }
+            if (c.indexOf(name) == 0) {
+                return c.substring(name.length, c.length);
+            }
+        }
+        return "";
+    }
+
+    // Fonction pour gérer la suppression des produits
+    document.querySelectorAll('.delete-product').forEach(button => {
+        button.addEventListener('click', function() {
+            const productId = this.getAttribute('data-product-id');
+            const csrfToken = getCSRFToken();  // Récupérer le token CSRF
+            
+            if (confirm("Êtes-vous sûr de vouloir supprimer ce produit ainsi que ses avis associés ?")) {
+                fetch(`/api/employee/products/${productId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken  // Inclure le token CSRF dans les en-têtes
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Produit supprimé avec succès.');
+                        location.reload();  // Recharger la page pour mettre à jour la liste des produits
+                    } else {
+                        alert(`Erreur: ${data.error}`);
+                    }
+                })
+                .catch(error => console.error('Erreur:', error));
+            }
+        });
+    });
+</script>
+
+{% endblock %}

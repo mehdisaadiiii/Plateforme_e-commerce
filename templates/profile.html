@@ -1,0 +1,26 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container mt-4">
+    <h1>Mon Profil</h1>
+    <div class="row">
+        <div class="col-md-4">
+            <!-- Affichage de la photo de profil -->
+            <img src="{{ url_for('static', filename=user.profile_picture) }}" class="rounded-circle img-fluid" alt="Profile Picture">
+        </div>
+        <div class="col-md-8">
+            <!-- Affichage des détails du profil -->
+            <p><strong>Nom d'utilisateur :</strong> {{ user.username }}</p>
+            <p><strong>Prénom :</strong> {{ user.first_name }}</p>
+            <p><strong>Nom de famille :</strong> {{ user.last_name }}</p>
+            <p><strong>Email :</strong> {{ user.email }}</p>
+            <p><strong>Adresse :</strong> {{ user.address }}</p>
+
+            <!-- Alignement horizontal des boutons -->
+            <div class="d-flex">
+                <a href="{{ url_for('modify_profile') }}" class="btn btn-primary mr-2">Modifier le profil</a>
+                <a href="{{ url_for('products') }}" class="btn btn-secondary">Retour à la page Produits</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

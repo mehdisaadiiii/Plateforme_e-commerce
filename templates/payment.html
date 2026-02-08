@@ -1,0 +1,225 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container mt-4">
+    <h2>Ma Livraison</h2>
+
+    <!-- Barre de recherche pour entrer une adresse -->
+    <h4>Entrez une adresse pour trouver des points de retrait à proximité</h4>
+    <input type="text" id="address-input" class="form-control mb-4" placeholder="Entrez une adresse">
+
+    <!-- Section pour la sélection du point de retrait ou adresse -->
+    <h4>Sélectionnez un point de retrait ou entrez une adresse de livraison</h4>
+    <div id="map" style="height: 400px; width: 100%;"></div>
+
+    <h1>Paiement</h1>
+    <p>Montant à payer : <strong>{{ total_price }}€</strong></p>
+
+    <form id="payment-form" method="POST">
+        {{ form.hidden_tag() }}  <!-- Champ CSRF ajouté pour la protection -->
+
+        <!-- Champ pour stocker l'adresse sélectionnée -->
+        <input type="hidden" id="shipping_address" name="shipping_address">
+        <p id="selected-location"></p>
+
+        <h4>Choisissez votre méthode de paiement :</h4>
+
+        <div class="form-check d-flex align-items-center">
+            <input class="form-check-input" type="radio" name="payment_method" id="credit_card" value="credit_card" required>
+            <label class="form-check-label ml-2" for="credit_card">
+                <img src="{{ url_for('static', filename='images/credit-card-icon.png') }}" alt="Carte Bleue" style="width: 50px;">
+            </label>
+        </div>
+
+        <div class="mt-4">
+            <button type="submit" class="btn btn-primary" id="submit-button">Payer maintenant</button>
+        </div>
+    </form>
+</div>
+
+<!-- Intégrer Leaflet pour afficher une carte OpenStreetMap -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script src="https://js.stripe.com/v3/"></script>
+
+<script>
+// Initialisation de la carte OpenStreetMap avec Leaflet.js
+document.addEventListener('DOMContentLoaded', function() {
+    var map = L.map('map').setView([46.603354, 1.888334], 6);  // Centré sur la France par défaut
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+
+    var locations = [
+        { lat: 48.8566, lng: 2.3522, name: 'Paris - Magasin 1', address: '12 Rue de Rivoli, 75001 Paris', type: 'magasin' },
+        { lat: 48.8686, lng: 2.3339, name: 'Paris - Magasin 2', address: '6 Rue du Faubourg Saint-Honoré, 75008 Paris', type: 'magasin' },
+        { lat: 45.7640, lng: 4.8357, name: 'Lyon - Magasin 3', address: '5 Place Bellecour, 69002 Lyon', type: 'magasin' },
+        { lat: 45.7580, lng: 4.8350, name: 'Lyon - Magasin 4', address: '7 Rue de la République, 69001 Lyon', type: 'magasin' },
+        { lat: 43.6047, lng: 1.4442, name: 'Toulouse - Magasin 5', address: '10 Rue du Taur, 31000 Toulouse', type: 'magasin' },
+        { lat: 43.6156, lng: 1.4500, name: 'Toulouse - Magasin 6', address: 'Place du Capitole, 31000 Toulouse', type: 'magasin' },
+        { lat: 50.6292, lng: 3.0573, name: 'Lille - Magasin 7', address: '4 Rue Faidherbe, 59000 Lille', type: 'magasin' },
+        { lat: 50.6372, lng: 3.0632, name: 'Lille - Magasin 8', address: '25 Rue de Béthune, 59000 Lille', type: 'magasin' },
+        { lat: 43.2965, lng: 5.3698, name: 'Marseille - Magasin 9', address: '23 La Canebière, 13001 Marseille', type: 'magasin' },
+        { lat: 43.2921, lng: 5.3771, name: 'Marseille - Magasin 10', address: '1 Quai des Belges, 13001 Marseille', type: 'magasin' },
+        { lat: 44.8378, lng: -0.5792, name: 'Bordeaux - Magasin 11', address: '15 Rue Sainte-Catherine, 33000 Bordeaux', type: 'magasin' },
+        { lat: 44.8382, lng: -0.5799, name: 'Bordeaux - Magasin 12', address: 'Cours de l\'Intendance, 33000 Bordeaux', type: 'magasin' },
+        { lat: 47.2184, lng: -1.5536, name: 'Nantes - Magasin 13', address: '3 Place Royale, 44000 Nantes', type: 'magasin' },
+        { lat: 47.2172, lng: -1.5583, name: 'Nantes - Magasin 14', address: '2 Rue Crébillon, 44000 Nantes', type: 'magasin' },
+        { lat: 49.2583, lng: 4.0317, name: 'Reims - Magasin 15', address: '1 Place Drouet d’Erlon, 51100 Reims', type: 'magasin' },
+        { lat: 49.2540, lng: 4.0346, name: 'Reims - Magasin 16', address: '10 Rue de Vesle, 51100 Reims', type: 'magasin' },
+        { lat: 48.5734, lng: 7.7521, name: 'Strasbourg - Magasin 17', address: '22 Place Kléber, 67000 Strasbourg', type: 'magasin' },
+        { lat: 48.5814, lng: 7.7518, name: 'Strasbourg - Magasin 18', address: '3 Rue des Grandes Arcades, 67000 Strasbourg', type: 'magasin' },
+        { lat: 48.866667, lng: 2.333333, name: 'Paris - Magasin 19', address: '8 Boulevard Haussmann, 75009 Paris', type: 'magasin' },
+        { lat: 48.8670, lng: 2.3346, name: 'Paris - Magasin 20', address: '14 Rue de la Paix, 75009 Paris', type: 'magasin' },
+
+        // Ajout de points relais supplémentaires
+        { lat: 48.8715, lng: 2.3470, name: 'Paris - Point Relais 1', address: '20 Rue du Faubourg Saint-Martin, 75010 Paris', type: 'relais' },
+        { lat: 45.7647, lng: 4.8520, name: 'Lyon - Point Relais 2', address: '50 Rue de la République, 69002 Lyon', type: 'relais' },
+        { lat: 43.6108, lng: 1.4494, name: 'Toulouse - Point Relais 3', address: 'Rue Alsace-Lorraine, 31000 Toulouse', type: 'relais' },
+        { lat: 50.6349, lng: 3.0694, name: 'Lille - Point Relais 4', address: 'Rue du Molinel, 59000 Lille', type: 'relais' },
+        { lat: 43.2907, lng: 5.3785, name: 'Marseille - Point Relais 5', address: 'Rue de Rome, 13006 Marseille', type: 'relais' },
+        { lat: 44.8365, lng: -0.5791, name: 'Bordeaux - Point Relais 6', address: 'Cours Victor Hugo, 33000 Bordeaux', type: 'relais' },
+        { lat: 47.2185, lng: -1.5537, name: 'Nantes - Point Relais 7', address: 'Boulevard des Anglais, 44000 Nantes', type: 'relais' },
+        { lat: 49.2611, lng: 4.0311, name: 'Reims - Point Relais 8', address: 'Rue de Vesle, 51100 Reims', type: 'relais' },
+        { lat: 48.5756, lng: 7.7479, name: 'Strasbourg - Point Relais 9', address: 'Avenue de la Liberté, 67000 Strasbourg', type: 'relais' },
+        { lat: 48.8583, lng: 2.2945, name: 'Paris - Point Relais 10', address: 'Rue de Monttessuy, 75007 Paris', type: 'relais' }
+];
+
+
+    function addMarkers(locations) {
+        locations.forEach(function(location) {
+            var markerColor = location.type === 'magasin' ? 'blue' : 'red';  // Bleu pour les magasins, rouge pour les relais
+
+            var marker = L.circleMarker([location.lat, location.lng], {
+                color: markerColor,
+                radius: 8
+            }).addTo(map)
+                .bindPopup("<b>" + location.name + "</b><br>" + location.address)
+                .on('click', function() {
+                    document.getElementById('shipping_address').value = location.name + ', ' + location.address;
+                    document.getElementById('selected-location').textContent = "Lieu sélectionné : " + location.name + ", " + location.address;
+                });
+        });
+    }
+
+    addMarkers(locations);
+
+    // Barre de recherche pour trouver une adresse
+    document.getElementById('address-input').addEventListener('input', function() {
+        var address = this.value;
+
+        if (address.length > 3) {
+            fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${address}&countrycodes=FR&limit=1`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.length > 0) {
+                        var lat = data[0].lat;
+                        var lon = data[0].lon;
+
+                        // Centrer la carte sur l'adresse trouvée
+                        map.setView([lat, lon], 12);
+
+                        // Ajouter un marqueur à l'adresse recherchée
+                        var searchMarker = L.marker([lat, lon]).addTo(map)
+                            .bindPopup("<b>Adresse recherchée</b><br>" + data[0].display_name)
+                            .openPopup();
+
+                        // Rechercher les points relais à proximité (50 km)
+                        var nearbyLocations = locations.filter(function(location) {
+                            var distance = getDistanceFromLatLonInKm(lat, lon, location.lat, location.lng);
+                            return distance <= 50;
+                        });
+
+                        // Réinitialiser les marqueurs de la carte
+                        map.eachLayer(function(layer) {
+                            if (layer instanceof L.Marker || layer instanceof L.CircleMarker) {
+                                map.removeLayer(layer);
+                            }
+                        });
+
+                        // Ajouter les points relais et magasins proches
+                        addMarkers(nearbyLocations);
+                        searchMarker.addTo(map);
+                    }
+                });
+        }
+    });
+
+    // Fonction pour calculer la distance entre deux points (en km)
+    function getDistanceFromLatLonInKm(lat1, lon1, lat2, lon2) {
+        var R = 6371; // Rayon de la terre en km
+        var dLat = deg2rad(lat2 - lat1);
+        var dLon = deg2rad(lon2 - lon1);
+        var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        var c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return R * c;
+    }
+
+    function deg2rad(deg) {
+        return deg * (Math.PI / 180);
+    }
+
+    // Demande de géolocalisation de l'utilisateur
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(function(position) {
+            var userLat = position.coords.latitude;
+            var userLon = position.coords.longitude;
+
+            // Centrer la carte sur la position de l'utilisateur
+            map.setView([userLat, userLon], 12);
+
+            // Ajouter un marqueur pour l'emplacement actuel de l'utilisateur
+            L.marker([userLat, userLon]).addTo(map)
+                .bindPopup("<b>Votre position actuelle</b>")
+                .openPopup();
+
+            // Rechercher les points relais proches de l'utilisateur (50 km)
+            var nearbyLocations = locations.filter(function(location) {
+                var distance = getDistanceFromLatLonInKm(userLat, userLon, location.lat, location.lng);
+                return distance <= 50;  // Points relais à moins de 50 km
+            });
+
+            addMarkers(nearbyLocations);
+        });
+    }
+
+    // Intégration de Stripe
+    var stripe = Stripe('pk_test_51Q6TxoFozCjH81WMWZNkaY1d8e6ZCepRI4N6yejdBXvfJN4A6Ne14ibMsGhYAMSV93sVwCg5HPQJ0h0pxjCcyaA300Y3UqLarb');  // Remplacer par votre clé publique Stripe
+    var submitButton = document.getElementById('submit-button');
+    
+    submitButton.addEventListener('click', function(e) {
+        e.preventDefault();
+
+        // Création de la session de paiement
+        fetch('/payment', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ form.csrf_token._value() }}'  // CSRF token
+            },
+            body: JSON.stringify({
+                shipping_address: document.getElementById('shipping_address').value
+            })
+        })
+        .then(function(response) {
+            return response.json();  // Récupération de la réponse JSON contenant l'ID de la session
+        })
+        .then(function(session) {
+            // Rediriger l'utilisateur vers Stripe Checkout
+            return stripe.redirectToCheckout({ sessionId: session.checkout_session_id });
+        })
+        .then(function(result) {
+            if (result.error) {
+                // Gérer les erreurs en cas d'échec
+                alert(result.error.message);
+            }
+        })
+        .catch(function(error) {
+            console.error('Erreur:', error);  // Affichage des erreurs éventuelles dans la console
+        });
+    });
+});
+</script>
+{% endblock %}

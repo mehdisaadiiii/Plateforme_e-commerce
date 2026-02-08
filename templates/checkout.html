@@ -1,0 +1,51 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container mt-4">
+    <h1>Passer la commande</h1>
+
+    <p>Confirmez votre commande et suivez les étapes pour finaliser l'achat.</p>
+
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Image</th> <!-- Nouvelle colonne pour l'image -->
+                <th>Produit</th>
+                <th>Prix</th>
+                <th>Quantité</th>
+                <th>Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in cart_items %}
+            <tr>
+                <td>
+                    <img src="{{ url_for('static', filename=item.image_url or 'default-image.png') }}" alt="{{ item.name }}" style="width: 50px; height: 50px;">
+                </td>
+                <td>{{ item.name }}</td>
+                <td>{{ item.price }}€</td>
+                <td>{{ item.quantity }}</td>
+                <td>{{ item.price * item.quantity }}€</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <th colspan="4">Total de la commande</th>
+                <th>{{ total_price }}€</th> <!-- Affichage du total calculé en backend -->
+            </tr>
+        </tfoot>
+    </table>
+
+    <div class="mt-4">
+        <a href="{{ url_for('products') }}" class="btn btn-secondary">Continuer les achats</a>
+        <button id="confirm-order" class="btn btn-primary">Confirmer la commande</button>
+    </div>
+</div>
+
+<script>
+    document.getElementById('confirm-order').addEventListener('click', function() {
+        // Redirection vers la page de paiement
+        window.location.href = "/payment";  // Rediriger vers la page de paiement après la confirmation
+    });
+</script>
+{% endblock %}

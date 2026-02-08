@@ -1,0 +1,110 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container mt-4">
+    <h1>Détails de la commande #{{ order.id }}</h1>
+
+    <!-- Schéma de progression de la commande -->
+    <div class="progress-container mb-4">
+        <div class="progress-step">
+            <div class="step-label">En préparation</div>
+            <div class="circle {% if order.status == 'cancelled' %}circle-cancelled{% elif order.shipment.shipment_status in ['preparing', 'shipped', 'in_transit', 'delivered'] %}circle-active{% else %}circle-inactive{% endif %}"></div>
+        </div>
+        <div class="progress-step">
+            <div class="step-label">Expédiée</div>
+            <div class="circle {% if order.status == 'cancelled' %}circle-cancelled{% elif order.shipment.shipment_status in ['shipped', 'in_transit', 'delivered'] %}circle-active{% else %}circle-inactive{% endif %}"></div>
+        </div>
+        <div class="progress-step">
+            <div class="step-label">En cours d'acheminement</div>
+            <div class="circle {% if order.status == 'cancelled' %}circle-cancelled{% elif order.shipment.shipment_status in ['in_transit', 'delivered'] %}circle-active{% else %}circle-inactive{% endif %}"></div>
+        </div>
+        <div class="progress-step">
+            <div class="step-label">Livrée</div>
+            <div class="circle {% if order.status == 'cancelled' %}circle-cancelled{% elif order.shipment.shipment_status == 'delivered' %}circle-active{% else %}circle-inactive{% endif %}"></div>
+        </div>
+    </div>
+
+    <!-- Barre de progression -->
+    <div class="progress-bar">
+        <div class="progress-line {{ progress_class }}"></div>
+    </div>
+
+    <!-- Statut de la commande -->
+    <p>Statut : 
+        {% if order.status == 'delivered' %}
+            <span class="badge badge-success">Livrée</span>
+        {% elif order.status == 'shipped' %}
+            <span class="badge badge-info">Expédiée</span>
+        {% elif order.status == 'cancelled' %}
+            <span class="badge badge-danger">Annulée</span>
+        {% else %}
+            {{ order.status }}
+        {% endif %}
+    </p>
+
+    <!-- Statut du paiement -->
+    <p>Statut du paiement : 
+        {% if order.payment_status == 'payée' %}
+            <span class="badge badge-success">{{ order.payment_status }}</span>
+        {% else %}
+            <span>{{ order.payment_status }}</span>
+        {% endif %}
+    </p>
+
+    <!-- Produits commandés -->
+    <h3>Produits commandés</h3>
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Image</th>
+                <th>Produit</th>
+                <th>Quantité</th>
+                <th>Prix Unitaire</th>
+                <th>Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in order.items %}
+            <tr>
+                <td>
+                    <img src="{{ url_for('static', filename=item.product.image_url or 'default-image.png') }}" alt="{{ item.product.name }}" style="width: 50px; height: 50px;">
+                </td>
+                <td>{{ item.product.name }}</td>
+                <td>{{ item.quantity }}</td>
+                <td>{{ item.price }}€</td>
+                <td>{{ item.price * item.quantity }}€</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Détails de la livraison -->
+    <h3 class="mt-4">Détails de la livraison</h3>
+    <p><strong>Adresse de livraison :</strong> {{ order.shipment.shipping_address }}</p>
+    <p><strong>Statut de la livraison :</strong> {{ order.shipment.shipment_status }}</p>
+    {% if order.shipment.tracking_number %}
+        <p><strong>Numéro de suivi :</strong> {{ order.shipment.tracking_number }}</p>
+    {% endif %}
+    <p><strong>Date d'expédition :</strong> 
+        {% if order.shipment.shipping_date %}
+            {{ order.shipment.shipping_date.strftime('%d/%m/%Y') }}
+        {% else %}
+            Non encore expédiée
+        {% endif %}
+    </p>
+    <p><strong>Date de livraison prévue :</strong> 
+        {% if order.shipment.delivery_date %}
+            {{ order.shipment.delivery_date.strftime('%d/%m/%Y') }}
+        {% else %}
+            En attente
+        {% endif %}
+    </p>
+
+    <!-- Bouton pour modifier l'adresse de livraison (non affiché si la commande est livrée, annulée ou expédiée) -->
+    {% if order.status != 'delivered' and order.status != 'cancelled' and order.status != 'shipped' %}
+        <a href="{{ url_for('edit_shipping_address', order_id=order.id) }}" class="btn btn-warning mt-4">Modifier l'adresse de livraison</a>
+    {% endif %}
+
+    <!-- Bouton pour retourner aux commandes -->
+    <a href="{{ url_for('orders') }}" class="btn btn-secondary mt-4">Retour à mes commandes</a>
+</div>
+{% endblock %}

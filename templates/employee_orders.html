@@ -1,0 +1,131 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container mt-4">
+    <h1>Gestion des Commandes</h1>
+
+    <!-- Ligne avec le bouton Retour au Dashboard -->
+    <div class="d-flex justify-content-between mb-4">
+        <div>
+            <h3>Liste des commandes</h3>
+        </div>
+        <div>
+            <!-- Bouton pour retourner au dashboard -->
+            <a href="{{ url_for('employee_dashboard') }}" class="btn btn-secondary">Retour au Tableau de bord</a>
+        </div>
+    </div>
+
+    <!-- Table des commandes en cours -->
+    <h4>Commandes en cours</h4>
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Utilisateur</th>
+                <th>Montant Total</th>
+                <th>Statut</th>
+                <th>Statut du Paiement</th>
+                <th>Statut de l'expédition</th>
+                <th>Modifier</th>
+            </tr>
+        </thead>
+        <tbody id="in-progress-order-list">
+            <!-- Les commandes en cours seront insérées ici par JavaScript -->
+        </tbody>
+    </table>
+
+    <!-- Table des commandes terminées -->
+    <h4>Commandes terminées</h4>
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Utilisateur</th>
+                <th>Montant Total</th>
+                <th>Statut</th>
+                <th>Statut du Paiement</th>
+                <th>Statut de l'expédition</th>
+                <th>Modifier</th>
+            </tr>
+        </thead>
+        <tbody id="completed-order-list">
+            <!-- Les commandes terminées seront insérées ici par JavaScript -->
+        </tbody>
+    </table>
+
+    <!-- Table des commandes annulées -->
+    <h4>Commandes annulées</h4>
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Utilisateur</th>
+                <th>Montant Total</th>
+                <th>Statut</th>
+                <th>Statut de l'expédition</th>
+                <th>Modifier</th>
+            </tr>
+        </thead>
+        <tbody id="cancelled-order-list">
+            <!-- Les commandes annulées seront insérées ici par JavaScript -->
+        </tbody>
+    </table>
+</div>
+
+<script>
+    // Fonction pour charger et afficher les commandes
+    document.addEventListener('DOMContentLoaded', function() {
+        fetch('/api/orders')
+            .then(response => response.json())
+            .then(orders => {
+                const inProgressOrderList = document.getElementById('in-progress-order-list');
+                const completedOrderList = document.getElementById('completed-order-list'); // Liste des commandes terminées
+                const cancelledOrderList = document.getElementById('cancelled-order-list'); // Liste des commandes annulées
+
+                if (orders.length > 0) {
+                    orders.forEach(order => {
+                        // Générer la ligne de commande
+                        const row = `
+                            <tr ${order.status === 'cancelled' ? 'style="background-color: lightcoral;"' : (order.is_completed ? 'style="background-color: lightgreen;"' : '')}>
+                                <td>${order.id}</td>
+                                <td>${order.username}</td>
+                                <td>${order.total_amount}€</td>
+                                <td>${order.status}</td>
+                                <td>${order.shipment_status}</td>
+                                <td>
+                                    ${order.status !== 'delivered' && order.status !== 'cancelled' ? `<a href="/employee/orders/edit/${order.id}" class="btn btn-warning">Modifier</a>` : ''}
+                                </td>
+                            </tr>
+                        `;
+
+                        // Ajouter dans la section correcte : commandes annulées, terminées ou en cours
+                        if (order.status === 'cancelled') {
+                            cancelledOrderList.innerHTML += row; // Ajouter les commandes annulées
+                        } else if (order.is_completed) {
+                            completedOrderList.innerHTML += row; // Ajouter les commandes terminées
+                        } else {
+                            inProgressOrderList.innerHTML += row; // Ajouter les commandes en cours
+                        }
+                    });
+
+                    // Gérer les cas où il n'y a pas de commandes
+                    if (inProgressOrderList.innerHTML === '') {
+                        inProgressOrderList.innerHTML = '<tr><td colspan="6">Aucune commande en cours.</td></tr>';
+                    }
+
+                    if (completedOrderList.innerHTML === '') {
+                        completedOrderList.innerHTML = '<tr><td colspan="7">Aucune commande terminée.</td></tr>';
+                    }
+
+                    if (cancelledOrderList.innerHTML === '') {
+                        cancelledOrderList.innerHTML = '<tr><td colspan="6">Aucune commande annulée.</td></tr>';
+                    }
+                } else {
+                    inProgressOrderList.innerHTML = '<tr><td colspan="6">Il n\'y a aucune commande à afficher.</td></tr>';
+                    completedOrderList.innerHTML = '<tr><td colspan="7">Aucune commande terminée.</td></tr>';
+                    cancelledOrderList.innerHTML = '<tr><td colspan="6">Aucune commande annulée.</td></tr>';
+                }
+            })
+            .catch(error => console.error('Erreur lors du chargement des commandes:', error));
+    });
+</script>
+{% endblock %}

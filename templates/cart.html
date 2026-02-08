@@ -1,0 +1,165 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container mt-4">
+    <h1>Votre Panier</h1>
+
+    {% if cart_items %}
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Produit</th>
+                <th>Image</th>
+                <th>Prix</th>
+                <th>Quantité</th>
+                <th>Total</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in cart_items %}
+            <tr>
+                <td>{{ item.name }}</td>
+                <td>
+                    <img src="{{ url_for('static', filename=item.image_url or 'default-image.png') }}" alt="{{ item.name }}" style="width: 50px; height: 50px;">
+                </td>
+                <td>{{ item.price }}€</td>
+                <td>
+                    <input type="number" min="1" class="form-control quantity-input" value="{{ item.quantity }}" data-product-id="{{ item.product_id }}" style="width: 60px;">
+                </td>
+                <td>{{ item.price * item.quantity }}€</td>
+                <td>
+                    <button class="btn btn-danger remove-item" data-product-id="{{ item.product_id }}">X</button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <th colspan="4">Total de la commande</th>
+                <th>{{ total_price }}€</th>
+                <th></th>
+            </tr>
+        </tfoot>
+    </table>
+
+    <div class="mt-4">
+        <a href="{{ url_for('products') }}" class="btn btn-secondary">Continuer les achats</a>
+        <a href="{{ url_for('checkout') }}" class="btn btn-primary">Commander</a>
+    </div>
+
+    <!-- Recommandations de produits basés sur le panier -->
+    <hr>
+    <h3>Produits recommandés pour vous</h3>
+
+    <!-- Bootstrap Carousel -->
+    <div id="recommendedCarousel" class="carousel slide" data-ride="carousel">
+        <div class="carousel-inner">
+            {% set chunked_products = recommended_products|batch(3) %}
+            {% for chunk in chunked_products %}
+            <div class="carousel-item {% if loop.first %}active{% endif %}">
+                <div class="row">
+                    {% for product in chunk %}
+                    <div class="col-md-4">
+                        <div class="card">
+                            <img src="{{ url_for('static', filename=product.image_url or 'default-image.png') }}" class="card-img-top" alt="{{ product.name }}">
+                            <div class="card-body">
+                                <h5 class="card-title">{{ product.name }}</h5>
+                                <p class="card-text">{{ product.price }}€</p>
+                                <a href="{{ url_for('product_detail', product_id=product.id) }}" class="btn btn-primary">Voir le produit</a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Boutons de navigation -->
+        <a class="carousel-control-prev custom-carousel-control" href="#recommendedCarousel" role="button" data-slide="prev">
+            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+            <span class="sr-only">Précédent</span>
+        </a>
+        <a class="carousel-control-next custom-carousel-control" href="#recommendedCarousel" role="button" data-slide="next">
+            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+            <span class="sr-only">Suivant</span>
+        </a>
+    </div>
+
+    {% else %}
+    <p>Votre panier est vide.</p>
+    <a href="{{ url_for('products') }}" class="btn btn-secondary mt-4">Retour aux produits</a>
+    {% endif %}
+</div>
+
+<!-- Ajout de style personnalisé pour déplacer les flèches -->
+<style>
+    .custom-carousel-control {
+        width: 5%; /* Réduire la largeur de la zone cliquable des flèches */
+    }
+    .carousel-control-prev-icon,
+    .carousel-control-next-icon {
+        background-color: black; /* Rendre les flèches plus visibles si nécessaire */
+        padding: 10px;
+        border-radius: 50%;
+    }
+</style>
+
+<script>
+    // Mettre à jour la quantité du produit
+    document.querySelectorAll('.quantity-input').forEach(input => {
+        input.addEventListener('change', function() {
+            const productId = this.getAttribute('data-product-id');
+            const newQuantity = this.value;
+
+            fetch('/api/cart/update', {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({
+                    product_id: productId,
+                    quantity: parseInt(newQuantity)
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    alert(`Erreur: ${data.error}`);
+                } else {
+                    location.reload();  // Recharger la page pour voir les mises à jour du panier
+                }
+            })
+            .catch(error => console.error('Erreur:', error));
+        });
+    });
+
+    // Supprimer un produit du panier
+    document.querySelectorAll('.remove-item').forEach(button => {
+        button.addEventListener('click', function() {
+            const productId = this.getAttribute('data-product-id');
+
+            fetch('/api/cart/remove', {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({
+                    product_id: productId
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    alert(`Erreur: ${data.error}`);
+                } else {
+                    location.reload();  // Recharger la page pour voir les modifications
+                }
+            })
+            .catch(error => console.error('Erreur:', error));
+        });
+    });
+</script>
+{% endblock %}

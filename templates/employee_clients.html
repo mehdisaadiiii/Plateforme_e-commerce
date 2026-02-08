@@ -1,0 +1,105 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>Gestion des Clients</h1>
+
+    <!-- Ligne avec les deux boutons: Visualiser les clients et Retour au Dashboard -->
+    <div class="d-flex justify-content-between mb-4">
+        <div>
+            <h3>Liste des clients</h3>
+        </div>
+        <div>
+            <!-- Bouton pour retourner au dashboard -->
+            <a href="{{ url_for('employee_dashboard') }}" class="btn btn-secondary">Retour au Tableau de bord</a>
+        </div>
+    </div>
+
+    {% if clients %}
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nom</th>
+                <th>Prénom</th>
+                <th>Nom d'utilisateur</th>
+                <th>Email</th>
+                <th>Image</th>
+                <th>Profil</th>
+                <th>Action</th> <!-- Colonne pour la suppression -->
+            </tr>
+        </thead>
+        <tbody>
+            {% for client in clients %}
+            <tr>
+                <td>{{ client.id }}</td>
+                <td>{{ client.first_name }}</td>
+                <td>{{ client.last_name }}</td>
+                <td>{{ client.username }}</td>
+                <td>{{ client.email }}</td>
+                <td>
+                    <img src="{{ url_for('static', filename=client.profile_picture or 'default-profile.png') }}" alt="{{ client.username }}" style="width: 50px; height: 50px; object-fit: cover;">
+                </td>
+                <td>
+                    <a href="{{ url_for('employee_view_client', client_id=client.id) }}" class="btn btn-info">Voir Profil</a>
+                </td>
+                <td>
+                    <button class="btn btn-danger delete-client" data-client-id="{{ client.id }}">Supprimer</button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>Il n'y a aucun client à afficher.</p>
+    {% endif %}
+</div>
+
+<script>
+    // Récupérer le CSRF token du cookie
+    function getCSRFToken() {
+        const name = 'csrf_token=';
+        const decodedCookie = decodeURIComponent(document.cookie);
+        const ca = decodedCookie.split(';');
+        for (let i = 0; i < ca.length; i++) {
+            let c = ca[i];
+            while (c.charAt(0) == ' ') {
+                c = c.substring(1);
+            }
+            if (c.indexOf(name) == 0) {
+                return c.substring(name.length, c.length);
+            }
+        }
+        return "";
+    }
+
+    // Fonction pour gérer la suppression des clients
+    document.querySelectorAll('.delete-client').forEach(button => {
+        button.addEventListener('click', function() {
+            const clientId = this.getAttribute('data-client-id');
+            const csrfToken = getCSRFToken();  // Récupérer le token CSRF
+            
+            if (confirm("Êtes-vous sûr de vouloir supprimer ce client ?")) {
+                fetch(`/api/employee/clients/${clientId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken  // Inclure le token CSRF dans les en-têtes
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Client supprimé avec succès.');
+                        location.reload();  // Recharger la page pour mettre à jour la liste des clients
+                    } else {
+                        alert(`Erreur: ${data.error}`);
+                    }
+                })
+                .catch(error => console.error('Erreur:', error));
+            }
+        });
+    });
+</script>
+
+{% endblock %}
