@@ -95,8 +95,10 @@ app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql+pymysql://USER:PASSWORD@HOST/ecom
 
 ### 4. Stripe (optionnel pour paiement)
 
-- Renseigner la clé secrète Stripe (test) dans `flaskblog.py` :  
-  `stripe.api_key = 'sk_test_...'`
+- Définir la variable d’environnement **`STRIPE_SECRET_KEY`** avec votre clé secrète Stripe (test, ex. `sk_test_...`) :
+  ```bash
+  export STRIPE_SECRET_KEY="sk_test_..."
+  ```
 
 ### 5. Lancer l’application
 
